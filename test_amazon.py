@@ -1,4 +1,5 @@
 """Prueba: ¿deja Amazon.es entrar a GitHub Actions? No publica nada ni usa tokens."""
+import re
 import random
 import sys
 import time
@@ -27,7 +28,9 @@ def probar(palabra):
     productos = texto.count("data-asin=")
     if r.status_code == 200 and not captcha and productos > 5:
         return "OK", f"HTTP 200, ~{productos} productos"
-    return "BLOQUEADO", f"HTTP {r.status_code}, captcha={captcha}, productos={productos}"
+        titulo = re.search(r"<title[^>]*>(.*?)</title>", r.text, re.S | re.I)
+    titulo = titulo.group(1).strip()[:80] if titulo else "sin titulo"
+    return "BLOQUEADO", f"HTTP {r.status_code}, captcha={captcha}, productos={productos}, largo={len(r.text)}, titulo='{titulo}'"
 
 
 def main():
@@ -36,7 +39,7 @@ def main():
         estado, detalle = probar(palabra)
         print(f"[{estado}] '{palabra}': {detalle}")
         resultados.append(estado)
-        time.sleep(random.uniform(8, 15))
+        time.sleep(random.uniform(25, 40))
     ok = resultados.count("OK")
     print(f"\nRESUMEN: {ok} de {len(BUSQUEDAS)} busquedas correctas")
     sys.exit(0 if ok == len(BUSQUEDAS) else 1)
